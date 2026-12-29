@@ -5,17 +5,11 @@ import Footer from '../components/Footer';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { assetUrl } from '../lib/asset';
 import { works } from '../data/works';
-import heroVideo from '../assets/hero-1080.mp4';
+import heroVideo from '../assets/hero-1080-60fps.mp4';
 import heroPoster from '../assets/hero-poster.jpg';
 
-/*
- * 首屏背景视频自托管（原第三方 CloudFront 外链不可控，随时可能失效）：
- * - src/assets/hero-1080.mp4：1920×1080 原片，6.28 MB，未做任何转码
- * - src/assets/hero-poster.jpg：首帧封面 98 KB，视频没就绪也不会黑屏
- * - 移动端与「减少动态效果」偏好下只加载封面图，省掉整段视频
- * 从 src 引入而不是放 public：Vite 会给文件名加内容哈希，
- * 换素材后 URL 自动变化，浏览器不会继续用旧缓存。
- */
+// 小屏或偏好减少动效时，首次渲染就跳过视频下载。
+const STILL_QUERY = '(max-width: 768px), (prefers-reduced-motion: reduce)';
 const VIDEO_SRC = heroVideo;
 const POSTER_SRC = heroPoster;
 
@@ -27,7 +21,7 @@ const NAME_WORDS = ['QI', 'YU'];
 const PAUSE_KEY = 'hero-video-paused';
 
 export default function HomePage() {
-  const [useStillImage, setUseStillImage] = useState(false);
+  const [useStillImage, setUseStillImage] = useState(() => window.matchMedia(STILL_QUERY).matches);
   const [playing, setPlaying] = useState(() => {
     try {
       return localStorage.getItem(PAUSE_KEY) !== '1';
@@ -41,7 +35,7 @@ export default function HomePage() {
 
   // 小屏省流量、减少动效时不播放视频，都用封面替代
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 768px), (prefers-reduced-motion: reduce)');
+    const query = window.matchMedia(STILL_QUERY);
     const sync = () => setUseStillImage(query.matches);
     sync();
     query.addEventListener('change', sync);
@@ -81,11 +75,10 @@ export default function HomePage() {
             className="absolute inset-0 h-full w-full transform-gpu object-cover"
             src={VIDEO_SRC}
             poster={POSTER_SRC}
-            autoPlay={playing}
             muted
             loop
             playsInline
-            preload="auto"
+            preload={playing ? 'auto' : 'none'}
             aria-hidden="true"
           />
         )}
@@ -103,9 +96,10 @@ export default function HomePage() {
             <h1 className="m-0 flex flex-wrap items-baseline gap-[0.32em] uppercase leading-[1.08] text-white">
               {INTRO_WORDS.map((word, i) => (
                 <FadeUp
+                  immediate
                   key={`${word}-${i}`}
                   as="span"
-                  delay={0.15 + i * 0.08}
+                  delay={i * 0.06}
                   duration={0.7}
                   y={32}
                   className="text-[clamp(14px,1.6vw,18px)] font-normal tracking-[0.08em] text-white/75"
@@ -115,9 +109,10 @@ export default function HomePage() {
               ))}
               {NAME_WORDS.map((word, i) => (
                 <FadeUp
+                  immediate
                   key={`${word}-${INTRO_WORDS.length + i}`}
                   as="span"
-                  delay={0.15 + (INTRO_WORDS.length + i) * 0.08}
+                  delay={(INTRO_WORDS.length + i) * 0.06}
                   duration={0.7}
                   y={32}
                   className="text-[clamp(39px,4.5vw,63px)] font-semibold tracking-[0.01em] text-white"
@@ -129,8 +124,9 @@ export default function HomePage() {
 
             {/* 副标题（两行，保持现状文案） */}
             <FadeUp
+              immediate
               as="p"
-              delay={0.9}
+              delay={0.28}
               duration={0.7}
               className="mt-6 text-[21px] leading-[1.65] text-white/85"
             >
@@ -140,7 +136,7 @@ export default function HomePage() {
             </FadeUp>
 
             {/* 首屏入口 */}
-            <FadeUp as="div" delay={1.05} duration={0.6} className="mt-10 flex flex-wrap items-center gap-4">
+            <FadeUp immediate as="div" delay={0.38} duration={0.6} className="mt-10 flex flex-wrap items-center gap-4">
               <Link to="/work" className="btn-primary">
                 查看作品
               </Link>

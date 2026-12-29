@@ -1,6 +1,6 @@
 # 祁玉 · 个人作品集
 
-Vite 6 + React 18 + TypeScript + Tailwind 3。动效由 CSS transition + IntersectionObserver 实现
+Vite 6 + React 18 + TypeScript + Tailwind 3。首屏动效使用 CSS 关键帧，滚动动效使用 CSS transition + IntersectionObserver
 （见 `src/components/FadeUp.tsx`），不依赖动画库；Inter 字体从本地打包，只含 latin 子集的
 400 / 600 两个字重。
 
@@ -22,24 +22,15 @@ npm run preview  # 本地预览构建产物
 
 ## 首屏视频
 
-`src/assets/hero-1080.mp4`（1920×1080 / 24fps / 原片，6.28 MB，逐字节未转码）与
-`src/assets/hero-poster.jpg`（首帧封面，98 KB）。
+桌面端播放 `src/assets/hero-1080-60fps.mp4`（1920×1080、60 FPS、11.19 MB）。
+视频由 RIFE 4.6 插帧生成，采用 H.264 编码，播放索引放在文件开头。
+`src/assets/hero-1080.mp4` 是保留的 24 FPS 原片，不会打包进网站。
 
-> 这个文件就是最早用的那段素材，原样保留、不做二次压缩：任何转码（哪怕是 1080p）
-> 都会让细节变软，而这个粒子球是整站视觉主体，清晰度优先。
-
-替换成自己的素材（原文件直接放进去即可，不必转码）：
+更换视频时，请同时更新封面。以下命令只调整 MP4 封装，输入视频应已具备目标帧率和浏览器兼容的编码。
 
 ```bash
-cp 你的视频.mp4 src/assets/hero-1080.mp4
-ffmpeg -i src/assets/hero-1080.mp4 -frames:v 1 -q:v 3 src/assets/hero-poster.jpg
-```
-
-如果以后确实要压体积，再考虑转码（会损失一点锐度）：
-
-```bash
-ffmpeg -i 你的视频.mp4 -vf "scale=1920:-2" -c:v libx264 -crf 28 -preset slow -an \
-       -movflags +faststart src/assets/hero-1080.mp4
+ffmpeg -i 你的视频.mp4 -map 0:v:0 -c:v copy -movflags +faststart src/assets/hero-1080-60fps.mp4
+ffmpeg -i src/assets/hero-1080-60fps.mp4 -frames:v 1 -q:v 3 src/assets/hero-poster.jpg
 ```
 
 移动端（≤ 768px）与系统开启「减少动态效果」时只加载封面图，不加载视频。

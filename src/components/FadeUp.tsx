@@ -24,6 +24,7 @@ type FadeUpProps = {
   style?: CSSProperties;
   as?: 'div' | 'section' | 'span' | 'h1' | 'h2' | 'h3' | 'p' | 'nav';
   once?: boolean;
+  immediate?: boolean;
 };
 
 type FadeStyle = CSSProperties & {
@@ -41,11 +42,13 @@ export function FadeUp({
   style,
   as = 'div',
   once = true,
+  immediate = false,
 }: FadeUpProps) {
   const ref = useRef<HTMLElement | null>(null);
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
+    if (immediate) return;
     const el = ref.current;
     if (!el) return;
 
@@ -77,7 +80,7 @@ export function FadeUp({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [once]);
+  }, [once, immediate]);
 
   const fadeStyle: FadeStyle = {
     '--fade-y': `${y}px`,
@@ -95,7 +98,7 @@ export function FadeUp({
   return (
     <Tag
       ref={ref}
-      className={['fade-up', inView ? 'fade-up--in' : '', className].filter(Boolean).join(' ')}
+      className={['fade-up', immediate ? 'fade-up--immediate' : inView ? 'fade-up--in' : '', className].filter(Boolean).join(' ')}
       style={fadeStyle}
     >
       {children}

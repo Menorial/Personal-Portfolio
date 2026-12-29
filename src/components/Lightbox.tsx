@@ -1,91 +1,68 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
-/*
- * 大图预览（Lightbox）—— 点作品截图放大查看
- * - Esc / 点击遮罩 / 右上角按钮 关闭
- * - 打开时把焦点移进对话框，Tab 在内部循环（焦点陷阱），关闭后还原到原来的元素
- * - 打开时锁定页面滚动
- */
-export default function Lightbox({
-  image,
-  title,
-  onClose,
-}: {
-  image: string;
-  title: string;
-  onClose: () => void;
-}) {
-  const dialogRef = useRef<HTMLDivElement>(null);
+type Props = { image: string; title: string; onClose: () => void };
 
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const dialog = dialogRef.current;
-    const focusables = () =>
-      Array.from(
-        dialog?.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])') ?? [],
-      );
+export default function Lightbox({ image, title, onClose }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(false);
+  const [closing, setClosing] = useState(false);
 
-    focusables()[0]?.focus();
+  const point = useRef({ x: 0.5, y: 0.5 });
+
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== 'Tab' || !dialog) return;
-
-      const items = focusables();
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener('keydown', onKey);
+    el.showModal();
     return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-      previousFocus?.focus?.();
+      el.close();
+      document.body.style.overflow = overflow;
     };
-  }, [onClose]);
+  }, []);
+
+  const close = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) onClose();
+    else setClosing(true);
+  };
+
+  useLayoutEffect(() => {
+    const box = area.current;
+    if (!box || !zoom) return;
+    const image = box.querySelector('img')!.getBoundingClientRect();
+    const bounds = box.getBoundingClientRect();
+    box.scrollBy({
+      left: image.left + image.width * point.current.x - bounds.left - box.clientWidth / 2,
+      top: image.top + image.height * point.current.y - bounds.top - box.clientHeight / 2,
+    });
+  }, [zoom]);
+
+  const toggleZoom = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const target = event.currentTarget;
+    if (target.classList.contains('viewer-picture') && event.detail > 0) {
+      const rect = target.getBoundingClientRect();
+      point.current = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+    } else {
+      point.current = { x: 0.5, y: 0.5 };
+    }
+    setZoom(!zoom);
+  };
 
   return (
-    <div
-      ref={dialogRef}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-6 sm:p-12"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${title} 大图预览`}
-    >
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="关闭预览"
-        className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10"
-      >
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-          <path d="M2 2l14 14M16 2L2 16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      </button>
-
-      <figure className="max-h-full max-w-full" onClick={(e) => e.stopPropagation()}>
-        <img
-          src={image}
-          alt={title}
-          className="max-h-[85vh] w-auto max-w-full rounded-[8px] object-contain"
-        />
-        <figcaption className="mt-4 text-center text-[14px] text-white/60">{title}</figcaption>
-      </figure>
-    </div>
+    <dialog ref={dialog} className="viewer" aria-label={title + ' 大图预览'}
+      data-closing={closing} onCancel={e => { e.preventDefault(); close(); }}
+      onAnimationEnd={e => { if (closing && e.target === dialog.current) onClose(); }}
+      onClick={e => { if (e.target === dialog.current || e.target === area.current) close(); }}>
+      <div className="viewer-tools">
+        <span>{title}</span>
+        <button onClick={toggleZoom}>{zoom ? '适应屏幕' : '放大'}</button>
+        <button aria-label="关闭预览" onClick={close}>×</button>
+      </div>
+      <div className="viewer-scroll" ref={area} tabIndex={0}>
+        <button className="viewer-picture" data-zoom={zoom} onClick={toggleZoom} aria-label={zoom ? '缩小图片' : '放大图片'}>
+          <img src={image} alt={title} />
+        </button>
+      </div>
+    </dialog>
   );
 }

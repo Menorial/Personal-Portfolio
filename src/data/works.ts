@@ -8,7 +8,7 @@
  *   id         唯一标识（英文/数字）——详情页路由 /work/:id 用
  *   title      作品名
  *   tagline    一句话简介（卡片上展示）
- *   tags       技术栈标签（卡片与详情页展示，也用于筛选）
+ *   tags       技术栈（前三项直接显示在卡片上，详情页显示全部）
  *   githubHref 仓库地址
  *   imageHref  作品图（可选）：放 public/images/ 下，填 'images/xxx.png'（不要写开头的 /）
  *   role       你的角色
@@ -21,6 +21,10 @@ export interface WorkItem {
   id: string;
   title: string;
   tagline: string;
+  category?: string;
+  art?: string;
+  tone?: string;
+  highlightTitles?: string[];
   tags?: string[];
   githubHref: string;
   imageHref?: string;
@@ -37,8 +41,11 @@ export const works: WorkItem[] = [
   {
     id: 'knowledge-base',
     title: '个人知识库',
-    tagline:
-      '把散落在各处的 Markdown、PDF、Word 和网页剪藏收进本地 SQLite，用全文检索与语义检索找回内容，并让 AI 基于自己的文档回答问题。',
+    tagline: '把文档和网页存到本地，用关键词或语义搜索，让 AI 带着原文引用回答问题。',
+    category: 'AI 应用',
+    art: 'images/folder.svg',
+    tone: 'blue',
+    highlightTitles: ['中文全文检索', '带引用的问答', '保留原件与可编辑版本', '网页剪藏'],
     tags: ['Python', 'FastAPI', 'Vue 3', 'SQLite', 'RAG'],
     githubHref: 'https://github.com/Menorial/knowledge-base',
     imageHref: 'images/knowledge-base-cover.png',
@@ -56,16 +63,19 @@ export const works: WorkItem[] = [
     highlights: [
       '中文全文检索用 SQLite FTS5 的 trigram 分词器，绕开默认分词器对中文子串匹配失效的问题，再用 MATCH + LIKE 混合查询拿到高亮片段。',
       'RAG 链路：本地 BGE 向量化 → sqlite-vec 语义检索 top-k → 上下文拼装 → LLM 流式生成，回答可回链到引用原文。',
-      '双版本存储：原始文件保留保真，Markdown 版本供检索和 AI 使用；解析错了还能直接在页面里手改。',
-      '网页剪藏：抓取网页后做正文提取与图片本地化，一条书签脚本就能把任意页面存进知识库。',
+      '保留原始文件，同时生成 Markdown 副本供检索和 AI 使用。解析出错时，可以在页面里直接修改副本。',
+      '点击浏览器书签即可保存网页。系统自动提取正文，并把图片下载到本地。',
     ],
     heroImageHref: 'images/knowledge-base-architecture.png',
   },
   {
     id: 'job-search-workbench',
     title: 'AI 求职工作台',
-    tagline:
-      '通过 Chrome CDP 在你已登录的浏览器里读取职位，再用 AI 做简历匹配打分、投递话术和市场分析，全程在一个本地面板里完成。',
+    tagline: '集中整理职位，按简历匹配度排序，再生成沟通话术和市场分析报告。',
+    category: 'AI 应用',
+    art: 'images/match.svg',
+    tone: 'mint',
+    highlightTitles: ['浏览器任务控制', '中断恢复与去重', '匹配结果缓存', '后台任务管理'],
     tags: ['Python', 'FastAPI', 'Chrome CDP', 'ECharts', 'DeepSeek'],
     githubHref: 'https://github.com/Menorial/job-search-workbench',
     imageHref: 'images/job-search-cover.jpg',
@@ -82,7 +92,7 @@ export const works: WorkItem[] = [
       '数据全部落在本机 data/ 目录。项目包含 157 个 pytest 用例和 CI。',
     highlights: [
       '通过 Chrome CDP 复用已登录的浏览器上下文，不注入自动化特征；遇到风控码或连续失败会立即停止，避免越刷越糟。',
-      '断点续跑：详情按条追加写入 JSONL，中断不丢数据、下次自动跳过；跨页重复职位自动合并，失败按 attempts 重试且不会被误记成「已抓取」。',
+      '职位详情逐条写入 JSONL。重启任务时跳过已保存的职位，合并跨页重复项，失败的记录保留重试机会。',
       'AI 匹配的缓存键绑定「职位 + 简历指纹」：简历没变时重跑零成本，简历一改则自动全部重评，避免复用过期分数。',
       '面板把爬取、解析、匹配、话术、报告统一成子进程任务，实时进度 + 日志流 + 随时停止，关掉页面任务仍继续。',
     ],
@@ -90,8 +100,11 @@ export const works: WorkItem[] = [
   {
     id: 'auto-beauty-appointment',
     title: '汽车美容服务预约平台',
-    tagline:
-      '本科毕业设计：Spring Boot + Vue 3 的前后端分离预约系统，车主选服务与时段、商家管项目与订单、员工看排班与工单，三端共用一套前端。',
+    tagline: '车主预约时段、商家管理订单、员工查看排班，三种角色共用一套系统。',
+    category: 'Web 系统',
+    art: 'images/schedule.svg',
+    tone: 'violet',
+    highlightTitles: ['三种角色的权限划分', '订单与支付状态', '预约时段冲突', '支付服务降级'],
     tags: ['Java', 'Spring Boot', 'Vue 3', 'MySQL', 'JWT'],
     githubHref: 'https://github.com/Menorial/Auto-Beauty-Service-Appointment-Platform',
     imageHref: 'images/beauty-cover.jpg',
@@ -105,10 +118,10 @@ export const works: WorkItem[] = [
       '结果：8 张业务表、8 个业务模块，覆盖注册登录、车辆档案、时段预约、订单支付、评价互动、商家统计与员工工作台；' +
       '订单状态机与支付状态分离，预约带时段冲突检测；数据库、JWT、支付等敏感配置全部外置为环境变量，仓库里没有真实凭据。',
     highlights: [
-      '三角色权限模型：users.role 区分 USER / ADMIN / EMPLOYEE，员工账号通过 employee_id 关联员工档案，请求统一经 JWT 过滤器鉴权后再分发到各业务模块。',
+      'users.role 区分 USER / ADMIN / EMPLOYEE，员工账号通过 employee_id 关联员工档案，请求统一经 JWT 过滤器鉴权后再分发到各业务模块。',
       '订单状态机与支付状态解耦：PENDING → CONFIRMED → IN_PROGRESS → COMPLETED，任一阶段可转 CANCELLED；支付单独维护 UNPAID / PAID / REFUNDED，避免出现「已预约未支付」的脏状态。',
       '预约时段冲突检测 + order_no 唯一索引，用户端可以按订单号或车牌检索，取消与改期都会联动订单状态。',
-      '外部支付做成可降级：未配置支付宝密钥时只有支付链路不可用，其余模块照常运行；密钥、数据库口令等全部走环境变量。',
+      '未配置支付宝密钥时，只有支付功能不可用，其他模块照常运行。支付密钥和数据库口令通过环境变量配置。',
     ],
   },
 ];

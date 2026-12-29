@@ -1,208 +1,117 @@
-import { useEffect } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { FadeUp } from '../components/FadeUp';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Footer from '../components/Footer';
+import Lightbox from '../components/Lightbox';
+import { ProjectArt } from '../components/ProjectCard';
 import ShareButton from '../components/ShareButton';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { assetUrl } from '../lib/asset';
 import { works } from '../data/works';
 
-/*
- * 作品详情页 /work/:id —— 完全由 src/data/works.ts 驱动：
- * 角色 / 项目介绍 / 关键点 / 图集 / 技术栈，
- * 字段为空时对应区块自动不渲染。
- * 底部有上一个 / 下一个，支持键盘 ← → 切换。
- */
 export default function WorkDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const work = works.find((w) => w.id === id);
-  const index = work ? works.indexOf(work) : -1;
-  const prev = index > 0 ? works[index - 1] : null;
-  const next = index >= 0 && index < works.length - 1 ? works[index + 1] : null;
-
+  const { state } = useLocation();
+  const [preview, setPreview] = useState<string>();
+  const close = useCallback(() => setPreview(undefined), []);
+  const index = works.findIndex(item => item.id === id);
+  const work = works[index];
+  const prev = works[index - 1];
+  const next = works[index + 1];
   usePageMeta(`${work?.title ?? '作品'} — 祁玉`, work?.tagline ?? '精选项目与探索。');
 
-  // 键盘 ← / → 切换作品
   useEffect(() => {
+    if (preview) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
-      const target = event.target as HTMLElement | null;
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (event.key === 'ArrowLeft' && prev) navigate(`/work/${prev.id}`);
-      if (event.key === 'ArrowRight' && next) navigate(`/work/${next.id}`);
+      if ((event.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]')) return;
+      const target = event.key === 'ArrowLeft' ? prev : event.key === 'ArrowRight' ? next : null;
+      if (target) navigate('/work/' + target.id, { viewTransition: true, replace: !!state?.from, state });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, prev, next]);
+  }, [navigate, prev, next, preview, state]);
 
-  if (!work) {
-    return <Navigate to="/work" replace />;
-  }
-
+  if (!work) return <Navigate to="/work" replace />;
+  const diagram = assetUrl(work.heroImageHref ?? work.imageHref);
+  const paragraphs = work.summary?.split('\n\n') ?? [];
   const number = String(index + 1).padStart(2, '0');
-  const heroImage = assetUrl(work.heroImageHref ?? work.imageHref);
-  const summaryParagraphs = work.summary?.split('\n\n').filter(Boolean) ?? [];
+  const fromHome = state?.from?.startsWith('/#') || state?.from === '/' || state?.from?.startsWith('/?');
 
   return (
-    <main className="min-h-screen bg-white">
-      <section className="px-6 pb-24 pt-24 sm:px-8 sm:pt-28">
-        <div className="mx-auto w-full max-w-[980px]">
-          {/* 返回 */}
-          <FadeUp as="div">
-            <Link
-              to="/work"
-              className="inline-flex items-center gap-2 text-[17px] text-primary hover:opacity-70"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M10 2L4 8l6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <main className="paper">
+      <article className="folio-wrap case-page">
+        {state?.from ? (
+          <button className="back-link" onClick={() => navigate(-1)}>← 返回{fromHome ? '精选作品' : '作品列表'}</button>
+        ) : <Link viewTransition to="/work" className="back-link">← 返回作品列表</Link>}
+
+        <header className="case-intro">
+          <div>
+            <p className="kicker">PROJECT {number}</p>
+            <h1>{work.title}</h1>
+            <p className="lede">{work.tagline}</p>
+            <div className="case-actions">
+              <a className="btn-primary" href={work.githubHref} target="_blank" rel="noreferrer">GitHub 仓库 ↗</a>
+              {work.demoHref && <a className="btn-ghost" href={work.demoHref} target="_blank" rel="noreferrer">在线演示 ↗</a>}
+              <ShareButton title={work.title} />
+            </div>
+          </div>
+          <ProjectArt work={work} />
+        </header>
+        <dl className="case-meta">
+          {work.role && <div><dt>项目角色</dt><dd>{work.role}</dd></div>}
+          <div><dt>技术栈</dt><dd>{work.tags?.join('　/　')}</dd></div>
+        </dl>
+
+        {paragraphs.length > 0 && <section className="chapter">
+          <h2>项目概览</h2>
+          <div className="chapter-body">
+            {paragraphs.map((text, i) => {
+              const parts = text.match(/^(背景|技术方案|结果)：(.*)$/s);
+              return <div key={i}>{parts && <h3>{parts[1]}</h3>}<p>{parts?.[2] ?? text}</p></div>;
+            })}
+          </div>
+        </section>}
+
+        {diagram && <section className="chapter">
+          <h2>系统架构</h2>
+          <button className="diagram" onClick={() => setPreview(diagram)} aria-label="放大查看系统架构图">
+            <img src={diagram} alt={work.title + '架构图'} decoding="async" />
+            <span aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <path d="M12 3h5v5m0-5-6 6M3 12v5h5m-5 0 6-6"/>
               </svg>
-              返回作品
-            </Link>
-          </FadeUp>
+            </span>
+          </button>
+        </section>}
 
-          {/* 标题区 */}
-          <FadeUp as="p" delay={0.06} className="mt-10 text-[14px] font-semibold tracking-[0.22em] text-muted-48">
-            PROJECT {number}
-          </FadeUp>
-          <FadeUp
-            as="h1"
-            delay={0.12}
-            className="mt-3 text-[40px] font-semibold leading-[1.1] tracking-[-0.01em] text-ink"
-          >
-            {work.title}
-          </FadeUp>
-          {work.role && (
-            <FadeUp as="p" delay={0.16} className="mt-3 text-[15px] text-muted-48">
-              {work.role}
-            </FadeUp>
-          )}
+        {!!work.highlights?.length && <section className="chapter">
+          <h2>技术难点与解法</h2>
+          <ol className="chapter-body">
+            {work.highlights.map((text, i) => (
+              <li key={text}>
+                <span aria-hidden="true">{String(i + 1).padStart(2,'0')}</span>
+                <div>
+                  {work.highlightTitles?.[i] && <h3>{work.highlightTitles[i]}</h3>}
+                  <p>{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>}
 
-          {/* 主图 */}
-          <FadeUp as="div" delay={0.2} className="mt-10">
-            {heroImage ? (
-              <img
-                src={heroImage}
-                alt={work.title}
-                loading="lazy"
-                className="w-full rounded-[8px] object-cover"
-              />
-            ) : (
-              <div className="flex aspect-[16/10] w-full items-center justify-center rounded-[8px] bg-[#e9e9ee]">
-                <span className="text-[14px] text-muted-48">作品截图占位</span>
-              </div>
-            )}
-          </FadeUp>
+        {work.gallery?.map((src, i) => (
+          <button key={src} className="diagram mb-6" onClick={() => setPreview(assetUrl(src))}>
+            <img src={assetUrl(src)} alt={work.title + '截图 ' + (i + 1)} loading="lazy" />
+          </button>
+        ))}
 
-          {/* 项目介绍 */}
-          {summaryParagraphs.length > 0 && (
-            <div className="mt-14 max-w-[760px] space-y-5 text-[17px] leading-[1.47] text-ink/90">
-              <FadeUp as="h2" className="text-[28px] font-semibold leading-[1.14] text-ink">
-                项目介绍
-              </FadeUp>
-              {summaryParagraphs.map((paragraph, i) => (
-                <FadeUp key={paragraph} as="p" delay={0.06 + i * 0.05} className="m-0">
-                  {paragraph}
-                </FadeUp>
-              ))}
-            </div>
-          )}
-
-          {/* 技术难点 / 解法 */}
-          {work.highlights && work.highlights.length > 0 && (
-            <div className="mt-14 max-w-[760px]">
-              <FadeUp as="h2" className="text-[28px] font-semibold leading-[1.14] text-ink">
-                关键点
-              </FadeUp>
-              <ul className="mt-5 list-none space-y-4 p-0">
-                {work.highlights.map((highlight, i) => (
-                  <li key={highlight}>
-                    <FadeUp as="div" delay={0.06 + i * 0.05} className="flex gap-3 text-[17px] leading-[1.55] text-ink/90">
-                      <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                      <span>{highlight}</span>
-                    </FadeUp>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* 图集 */}
-          {work.gallery && work.gallery.length > 0 && (
-            <div className="mt-14 grid gap-4 sm:grid-cols-2">
-              {work.gallery.map((src, i) => (
-                <FadeUp as="div" key={src} delay={i * 0.05}>
-                  <img
-                    src={assetUrl(src)}
-                    alt={`${work.title} 截图 ${i + 1}`}
-                    loading="lazy"
-                    className="w-full rounded-[8px] object-cover"
-                  />
-                </FadeUp>
-              ))}
-            </div>
-          )}
-
-          {/* 技术栈 */}
-          {work.tags && work.tags.length > 0 && (
-            <div className="mt-14">
-              <FadeUp as="h2" className="text-[28px] font-semibold leading-[1.14] text-ink">
-                技术栈
-              </FadeUp>
-              <div className="mt-5 flex flex-wrap gap-3">
-                {work.tags.map((tag, i) => (
-                  <FadeUp key={tag} as="span" delay={0.1 + i * 0.05} duration={0.5} y={16}>
-                    <span className="btn-pearl">{tag}</span>
-                  </FadeUp>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 链接 */}
-          <FadeUp as="div" delay={0.2} className="mt-14 flex flex-wrap items-center gap-4">
-            <a href={work.githubHref} target="_blank" rel="noreferrer" className="btn-primary">
-              GitHub 仓库 ↗
-            </a>
-            {work.demoHref && (
-              <a href={work.demoHref} target="_blank" rel="noreferrer" className="btn-ghost">
-                在线演示 ↗
-              </a>
-            )}
-            <Link to="/work" className="btn-ghost">
-              返回作品列表
-            </Link>
-            <ShareButton title={work.title} />
-          </FadeUp>
-
-          {/* 上一个 / 下一个 */}
-          {(prev || next) && (
-            <nav aria-label="作品导航" className="mt-16 grid gap-6 border-t border-hairline pt-8 sm:grid-cols-2">
-              {prev ? (
-                <Link to={`/work/${prev.id}`} className="group flex flex-col gap-1.5">
-                  <span className="text-[12px] tracking-[0.14em] text-muted-48">← 上一个</span>
-                  <span className="text-[17px] font-semibold text-ink transition-colors group-hover:text-primary">
-                    {prev.title}
-                  </span>
-                </Link>
-              ) : (
-                <span />
-              )}
-              {next ? (
-                <Link to={`/work/${next.id}`} className="group flex flex-col gap-1.5 sm:items-end sm:text-right">
-                  <span className="text-[12px] tracking-[0.14em] text-muted-48">下一个 →</span>
-                  <span className="text-[17px] font-semibold text-ink transition-colors group-hover:text-primary">
-                    {next.title}
-                  </span>
-                </Link>
-              ) : (
-                <span />
-              )}
-            </nav>
-          )}
-        </div>
-      </section>
-
+        <nav aria-label="作品导航" className="case-nav">
+          {prev && <Link viewTransition replace={!!state?.from} state={state} to={'/work/' + prev.id}><small>← 上一个</small>{prev.title}</Link>}
+          {next && <Link viewTransition replace={!!state?.from} state={state} className="ml-auto text-right" to={'/work/' + next.id}><small>下一个 →</small>{next.title}</Link>}
+        </nav>
+      </article>
+      {preview && <Lightbox image={preview} title={work.title} onClose={close} />}
       <Footer />
     </main>
   );

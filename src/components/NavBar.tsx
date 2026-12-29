@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 
 /*
  * DESIGN.md global-nav — persistent ultra-thin black bar, 44px tall,
@@ -15,13 +15,15 @@ const NAV_ITEMS = [
 ];
 
 function NavLinkClass({ isActive }: { isActive: boolean; isPending: boolean; isTransitioning: boolean }) {
-  return `text-[12px] tracking-[-0.12px] transition-colors ${
-    isActive ? 'text-sky' : 'text-white/90 hover:text-white'
+  return `text-[14px] transition-colors ${
+    isActive ? 'text-white' : 'text-white/75 hover:text-white'
   }`;
 }
 
 export default function NavBar() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const current = NAV_ITEMS.findIndex(item => pathname === item.to || pathname.startsWith(item.to + '/'));
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function NavBar() {
     <header ref={headerRef} className="fixed inset-x-0 top-0 z-50 bg-black text-white">
       <nav className="mx-auto flex h-11 w-full max-w-[1440px] items-center justify-between px-5 sm:px-8">
         <Link
-          to="/"
+          viewTransition to="/"
           className="text-[13px] font-semibold tracking-[0.2em] text-white"
           onClick={() => setOpen(false)}
         >
@@ -58,12 +60,13 @@ export default function NavBar() {
         </Link>
 
         {/* Desktop links */}
-        <div className="hidden items-center gap-8 min-[835px]:flex">
+        <div className="site-links ml-auto hidden min-[835px]:flex">
           {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={NavLinkClass}>
+            <NavLink viewTransition key={item.to} to={item.to} end={item.end} className={NavLinkClass}>
               {item.label}
             </NavLink>
           ))}
+          {current >= 0 && <span aria-hidden="true" className="nav-marker" style={{ transform: 'translateX(' + current * 100 + '%)' }} />}
         </div>
 
         {/* Mobile hamburger */}
@@ -95,7 +98,7 @@ export default function NavBar() {
         >
           {NAV_ITEMS.map((item) => (
             <NavLink
-              key={item.to}
+              viewTransition key={item.to}
               to={item.to}
               end={item.end}
               className={({ isActive }: { isActive: boolean; isPending: boolean; isTransitioning: boolean }) =>

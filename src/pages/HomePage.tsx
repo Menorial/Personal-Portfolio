@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FadeUp } from '../components/FadeUp';
 import Footer from '../components/Footer';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { assetUrl } from '../lib/asset';
+import ProjectCard from '../components/ProjectCard';
 import { works } from '../data/works';
 import heroVideo from '../assets/hero-1440-60fps.mp4';
 import heroPoster from '../assets/hero-poster.jpg';
@@ -166,12 +166,12 @@ export default function HomePage() {
 
             {/* 首屏入口 */}
             <FadeUp immediate as="div" delay={1.05} duration={0.6} className="mt-10 flex flex-wrap items-center gap-4">
-              <Link to="/work" className="btn-primary">
+              <Link viewTransition to="/work" className="btn-primary">
                 查看作品
               </Link>
-              <a href="#selected" className="text-[15px] text-white/75 transition-colors hover:text-white">
+              <Link to="#selected" className="text-[15px] text-white/75 transition-colors hover:text-white">
                 精选项目 ↓
-              </a>
+              </Link>
             </FadeUp>
           </div>
         </div>
@@ -199,8 +199,8 @@ export default function HomePage() {
       </section>
 
       {/* 第二屏：精选作品 */}
-      <section id="selected" className="bg-white px-6 py-24 sm:px-8">
-        <div className="mx-auto w-full max-w-[1200px]">
+      <section id="selected" className="paper selected-section">
+        <div className="folio-wrap">
           <FadeUp as="p" className="m-0 text-[14px] font-semibold tracking-[0.22em] text-muted-48">
             SELECTED WORK
           </FadeUp>
@@ -213,42 +213,19 @@ export default function HomePage() {
               精选作品
             </FadeUp>
             <Link
-              to="/work"
+              viewTransition to="/work"
               className="hidden shrink-0 text-[15px] text-primary transition-opacity hover:opacity-70 sm:block"
             >
               查看全部 →
             </Link>
           </div>
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {works.slice(0, 3).map((work) => (
-              <FadeUp key={work.id} as="div" delay={0.1} duration={0.6} y={24}>
-                <Link to={`/work/${work.id}`} className="group flex h-full flex-col">
-                  {work.imageHref ? (
-                    <img
-                      src={assetUrl(work.imageHref)}
-                      alt={work.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="aspect-[4/3] w-full rounded-[12px] object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                  ) : (
-                    <div className="flex aspect-[4/3] w-full items-center justify-center rounded-[12px] bg-[#e9e9ee]">
-                      <span className="text-[13px] text-muted-48">作品截图占位</span>
-                    </div>
-                  )}
-                  <h3 className="mt-4 text-[19px] font-semibold leading-[1.3] text-ink">{work.title}</h3>
-                  <p className="mt-1.5 line-clamp-2 text-[14px] leading-[1.5] text-muted-48">{work.tagline}</p>
-                  {work.tags && work.tags.length > 0 && (
-                    <p className="mt-2 text-[12px] text-muted-48/80">{work.tags.join(' · ')}</p>
-                  )}
-                </Link>
-              </FadeUp>
-            ))}
+          <div className="project-grid mt-10">
+            {works.slice(0, 3).map(work => <ProjectCard key={work.id} work={work} />)}
           </div>
 
           <div className="mt-12 sm:hidden">
-            <Link to="/work" className="btn-ghost">
+            <Link viewTransition to="/work" className="btn-ghost">
               查看全部作品
             </Link>
           </div>

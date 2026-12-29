@@ -22,15 +22,15 @@ npm run preview  # 本地预览构建产物
 
 ## 首屏视频
 
-桌面端播放 `src/assets/hero-1080-60fps.mp4`（1920×1080、60 FPS、11.19 MB）。
-视频由 RIFE 4.6 插帧生成，采用 H.264 编码，播放索引放在文件开头。
+桌面端播放 `src/assets/hero-1440-60fps.mp4`（2560×1440、60 FPS、19.96 MB）。
+视频从原片中选取连续镜头，经过 Real-ESRGAN 增强与 RIFE 4.6 插帧，往返循环播放，采用 H.264 编码，播放索引放在文件开头。
 `src/assets/hero-1080.mp4` 是保留的 24 FPS 原片，不会打包进网站。
 
 更换视频时，请同时更新封面。以下命令只调整 MP4 封装，输入视频应已具备目标帧率和浏览器兼容的编码。
 
 ```bash
-ffmpeg -i 你的视频.mp4 -map 0:v:0 -c:v copy -movflags +faststart src/assets/hero-1080-60fps.mp4
-ffmpeg -i src/assets/hero-1080-60fps.mp4 -frames:v 1 -q:v 3 src/assets/hero-poster.jpg
+ffmpeg -i 你的视频.mp4 -map 0:v:0 -c:v copy -movflags +faststart src/assets/hero-1440-60fps.mp4
+ffmpeg -i src/assets/hero-1440-60fps.mp4 -frames:v 1 -q:v 3 src/assets/hero-poster.jpg
 ```
 
 移动端（≤ 768px）或系统开启「减少动态效果」时只加载封面图。首屏滚出视口或页面隐藏时自动暂停，手动暂停优先。

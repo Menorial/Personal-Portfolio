@@ -5,7 +5,7 @@ import Footer from '../components/Footer';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { assetUrl } from '../lib/asset';
 import { works } from '../data/works';
-import heroVideo from '../assets/hero-1080-60fps.mp4';
+import heroVideo from '../assets/hero-1440-60fps.mp4';
 import heroPoster from '../assets/hero-poster.jpg';
 
 // 小屏或偏好减少动效时，首次渲染就跳过视频下载。

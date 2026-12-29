@@ -33,7 +33,8 @@ ffmpeg -i 你的视频.mp4 -map 0:v:0 -c:v copy -movflags +faststart src/assets/
 ffmpeg -i src/assets/hero-1080-60fps.mp4 -frames:v 1 -q:v 3 src/assets/hero-poster.jpg
 ```
 
-移动端（≤ 768px）与系统开启「减少动态效果」时只加载封面图，不加载视频。
+移动端（≤ 768px）或系统开启「减少动态效果」时只加载封面图。首屏滚出视口或页面隐藏时自动暂停，手动暂停优先。
+在首页地址后加 `?still=1` 可跳过视频加载，单独对比文字动画与滚动表现。
 素材从 `src/assets` 引入而不是放 `public`，Vite 会加内容哈希，换素材后 URL 自动变化，
 访客不会继续看浏览器里缓存的旧版。
 

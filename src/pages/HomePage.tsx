@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { FadeUp } from '../components/FadeUp';
 import Footer from '../components/Footer';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -21,7 +21,10 @@ const NAME_WORDS = ['QI', 'YU'];
 const PAUSE_KEY = 'hero-video-paused';
 
 export default function HomePage() {
-  const [useStillImage, setUseStillImage] = useState(() => window.matchMedia(STILL_QUERY).matches);
+  const [params] = useSearchParams();
+  const [prefersStill, setPrefersStill] = useState(() => window.matchMedia(STILL_QUERY).matches);
+  // 仅用于对照测试，不覆盖用户的播放设置。
+  const useStillImage = prefersStill || params.get('still') === '1';
   const [playing, setPlaying] = useState(() => {
     try {
       return localStorage.getItem(PAUSE_KEY) !== '1';
@@ -36,26 +39,52 @@ export default function HomePage() {
   // 小屏省流量、减少动效时不播放视频，都用封面替代
   useEffect(() => {
     const query = window.matchMedia(STILL_QUERY);
-    const sync = () => setUseStillImage(query.matches);
+    const sync = () => setPrefersStill(query.matches);
     sync();
     query.addEventListener('change', sync);
     return () => query.removeEventListener('change', sync);
   }, []);
 
-  // 播放 / 暂停与持久化
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (playing) {
-      void video.play().catch(() => {});
-    } else {
-      video.pause();
-    }
+  // 仅手动切换时写入偏好，离开首屏或切换标签页不会覆盖设置。
+  const togglePlaying = () => {
+    const next = !playing;
+    setPlaying(next);
     try {
-      localStorage.setItem(PAUSE_KEY, playing ? '0' : '1');
+      localStorage.setItem(PAUSE_KEY, next ? '0' : '1');
     } catch {
       /* 隐私模式下忽略 */
     }
+  };
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !playing) return;
+
+    let visible = true;
+    const syncPlayback = () => {
+      if (document.hidden || !visible) {
+        video.pause();
+      } else if (video.paused) {
+        void video.play().catch(() => {});
+      }
+    };
+
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        syncPlayback();
+      },
+      // 导航栏遮住的 44px 不计入视频可见区域。
+      { rootMargin: '-44px 0px 0px' },
+    );
+    observer?.observe(video);
+    if (!observer) syncPlayback();
+    document.addEventListener('visibilitychange', syncPlayback);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', syncPlayback);
+      video.pause();
+    };
   }, [playing, useStillImage]);
 
   return (
@@ -72,7 +101,7 @@ export default function HomePage() {
         ) : (
           <video
             ref={videoRef}
-            className="absolute inset-0 h-full w-full transform-gpu object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
             src={VIDEO_SRC}
             poster={POSTER_SRC}
             muted
@@ -99,7 +128,7 @@ export default function HomePage() {
                   immediate
                   key={`${word}-${i}`}
                   as="span"
-                  delay={i * 0.06}
+                  delay={0.15 + i * 0.08}
                   duration={0.7}
                   y={32}
                   className="text-[clamp(14px,1.6vw,18px)] font-normal tracking-[0.08em] text-white/75"
@@ -112,7 +141,7 @@ export default function HomePage() {
                   immediate
                   key={`${word}-${INTRO_WORDS.length + i}`}
                   as="span"
-                  delay={(INTRO_WORDS.length + i) * 0.06}
+                  delay={0.15 + (INTRO_WORDS.length + i) * 0.08}
                   duration={0.7}
                   y={32}
                   className="text-[clamp(39px,4.5vw,63px)] font-semibold tracking-[0.01em] text-white"
@@ -126,7 +155,7 @@ export default function HomePage() {
             <FadeUp
               immediate
               as="p"
-              delay={0.28}
+              delay={0.9}
               duration={0.7}
               className="mt-6 text-[21px] leading-[1.65] text-white/85"
             >
@@ -136,7 +165,7 @@ export default function HomePage() {
             </FadeUp>
 
             {/* 首屏入口 */}
-            <FadeUp immediate as="div" delay={0.38} duration={0.6} className="mt-10 flex flex-wrap items-center gap-4">
+            <FadeUp immediate as="div" delay={1.05} duration={0.6} className="mt-10 flex flex-wrap items-center gap-4">
               <Link to="/work" className="btn-primary">
                 查看作品
               </Link>
@@ -151,7 +180,7 @@ export default function HomePage() {
         {!useStillImage && (
           <button
             type="button"
-            onClick={() => setPlaying((value) => !value)}
+            onClick={togglePlaying}
             aria-label={playing ? '暂停背景视频' : '播放背景视频'}
             aria-pressed={!playing}
             className="absolute bottom-6 right-6 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75"
@@ -200,6 +229,7 @@ export default function HomePage() {
                       src={assetUrl(work.imageHref)}
                       alt={work.title}
                       loading="lazy"
+                      decoding="async"
                       className="aspect-[4/3] w-full rounded-[12px] object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   ) : (

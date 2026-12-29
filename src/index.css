@@ -87,8 +87,10 @@ body {
       transform var(--fade-duration, 0.7s) cubic-bezier(0.22, 1, 0.36, 1) var(--fade-delay, 0s);
   }
   .fade-up--immediate {
+    opacity: 1;
+    transform: none;
     transition: none;
-    animation: hero-enter var(--fade-duration) cubic-bezier(0.22, 1, 0.36, 1) var(--fade-delay) both;
+    animation: hero-enter var(--fade-duration) cubic-bezier(0.22, 1, 0.36, 1) var(--fade-delay) backwards;
   }
   .fade-up--in {
     opacity: 1;

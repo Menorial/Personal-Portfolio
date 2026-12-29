@@ -38,6 +38,17 @@ ffmpeg -i src/assets/hero-1080-60fps.mp4 -frames:v 1 -q:v 3 src/assets/hero-post
 素材从 `src/assets` 引入而不是放 `public`，Vite 会加内容哈希，换素材后 URL 自动变化，
 访客不会继续看浏览器里缓存的旧版。
 
+## 自动部署到 Cloudflare Pages
+
+推送到 `main` 后，两个工作流各自构建并发布。
+
+- [Cloudflare Pages](https://menorial.pages.dev/) 使用 [cloudflare.yml](.github/workflows/cloudflare.yml) 以 `VITE_BASE=/` 构建。保留 Pages 自带的单页应用回退，无需复制 `404.html`。
+- [GitHub Pages](https://menorial.github.io/Personal-Portfolio/) 继续使用 [deploy.yml](.github/workflows/deploy.yml) 及仓库子路径。
+
+Cloudflare 的直接上传项目名为 `menorial`。仓库的 Actions Secrets 需要 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`，令牌限制在目标账户的 Cloudflare Pages 编辑权限。换令牌时仅在 GitHub 设置中更新，不写入源码。
+
+需要单独重发时，在 GitHub Actions 的 **Deploy to Cloudflare Pages** 下选择 **Run workflow** 和 `main`。访问 [revision.txt](https://menorial.pages.dev/revision.txt) 可核对 Cloudflare 当前发布的提交号。
+
 ## 部署到 GitHub Pages
 
 已内置自动化：[.github/workflows/deploy.yml](.github/workflows/deploy.yml)，push 到 `main` 即自动构建发布。
